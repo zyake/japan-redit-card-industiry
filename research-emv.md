@@ -19,6 +19,7 @@
 9. [各国のEMV移行状況](#9-各国のemv移行状況)
 10. [EMVの脆弱性と過去のセキュリティインシデント](#10-emvの脆弱性と過去のセキュリティインシデント)
 11. [JCBのJ/Smart、J/Secureの技術的位置づけ](#11-jcbのjsmartjsecureの技術的位置づけ)
+12. [よくある疑問（FAQ）](#よくある疑問faq)
 
 ---
 
@@ -661,6 +662,85 @@ JCBは2009年2月にEMVCoに加入し、6社の均等メンバーの一つとし
 
 ---
 
+## よくある疑問（FAQ）
+
+### Q1: ARQC・TC・AACの3種類のアプリケーション暗号文は何が違うのか？なぜ3種類も必要なのか？
+
+**A:** ARQC（Authorization Request Cryptogram）、TC（Transaction Certificate）、AAC（Application Authentication Cryptogram）は、いずれもEMVカードが生成するアプリケーション暗号文（Application Cryptogram: AC）だが、それぞれ異なる「カードの判断結果」を表現している。**ARQC**は「カード単独では判断できないので、イシュアー（カード発行者）にオンラインで確認してほしい」という要求を意味する。カードはトランザクションデータ（金額、通貨、端末ID、乱数等）とカード固有の秘密鍵から暗号文を生成し、イシュアーに送信する。イシュアーは同じ鍵で暗号文を再計算・検証し、カードの真正性を確認した上で承認/拒否を返す。**TC**は「カードがトランザクションを承認した」ことを示す暗号文であり、オフライン承認時またはイシュアーからの承認応答（ARPC）を受けた後に生成される。TCはトランザクションが正当に完了した証拠として機能する。**AAC**は「カードがトランザクションを拒否した」ことを示す暗号文である。カードのリスク管理パラメータ（フロアリミット超過、オフライン取引回数上限到達等）に基づき、カード自身が取引を拒否する場合に生成される。3種類が必要な理由は、EMVがオフライン環境（通信不可）とオンライン環境の両方で動作する設計であり、カードが自律的に承認/拒否/オンライン照会の判断を行う必要があるためである。
+([出典: IDTech - Cryptogram and EMV Transaction Flow](https://atlassian.idtechproducts.com/confluence/x/pZvRAg))
+([出典: Medium - EMV Cryptogram ARQC Explained](https://medium.com/@DEEPTHIMALLIDI/emv-cryptogram-arqc-explained-1fe2fed4440b))
+
+### Q2: EMVのオフライン認証とオンライン認証はどう使い分けられるのか？
+
+**A:** EMVトランザクションでは、カードと端末がリスク管理パラメータに基づいて「オフライン承認」「オンライン承認」「拒否」のいずれかを動的に決定する。**オフライン認証**は、端末がイシュアーに通信せずにカード上の暗号処理だけでトランザクションを承認する方式である。SDA/DDA/CDAによるカードの真正性検証と、カード内のリスク管理パラメータ（オフライン取引累計額、オフライン取引回数等）のチェックが行われ、問題がなければカードがTC（承認暗号文）を生成して取引が完了する。通信インフラが不安定な地域や、少額取引で処理速度を優先する場合に使用される。**オンライン認証**は、カードがARQC（認証要求暗号文）を生成し、端末がアクワイアラー経由でイシュアーにリアルタイムで送信する方式である。イシュアーはARQCを検証し、承認/拒否の応答（ARPC）を返す。高額取引、オフライン取引回数の上限到達時、端末のフロアリミット超過時などにオンライン認証が要求される。日本や米国のように通信インフラが整備された市場では、ほぼすべての取引がオンライン認証で処理される。一方、欧州やアフリカの一部地域ではオフライン認証の比率が高い。EMVの設計思想は「カードと端末が協調してリスクを評価し、最適な認証方式を動的に選択する」点にある。
+([出典: ACI Worldwide - EMV Online vs Offline](https://www.aciworldwide.com/blog/still-confused-about-emv-and-online-versus-offline-read-this))
+([出典: EBA - EMV cards and terminals supporting online authentication](https://www.eba.europa.eu/single-rule-book-qa/-/qna/view/publicId/2018_4052))
+
+### Q3: EMV 3-D SecureのtransStatus・ECI・CAVV（AAV）は内容が重複しているように見えるが、なぜ3つも必要なのか？
+
+**A:** これはEMV 3DSを学ぶ際に最もよくある疑問の一つである。3つのフィールドは一見似ているが、それぞれ異なる目的・受信者・利用タイミングを持つ。**transStatus**はACS（Access Control Server）が返す認証プロセスの結果コードであり、3DSプロトコル内部でのリアルタイムな認証状態を示す。値はY（認証成功）、N（認証失敗）、A（試行のみ）、C（チャレンジ要求）、U（認証不可）、R（拒否）等がある。これは3DS Server・加盟店が認証結果を即座に判断するために使用される。**ECI（Electronic Commerce Indicator）**は、認証結果を「オーソリゼーション（決済承認）メッセージ」に載せてカードネットワーク経由でイシュアーに伝達するための2桁のコードである。Visaでは05=完全認証成功、06=試行のみ、07=未認証/失敗、Mastercardでは02=完全認証成功、01=試行のみ、00=未認証となる。ECIはライアビリティシフト（不正利用時の責任移転）の判定に直接使用される。**CAVV（Cardholder Authentication Verification Value）**（Mastercardでは**AAV: Accountholder Authentication Value**と呼ぶ）は、認証結果の改ざん防止を目的とする暗号学的な検証値である。イシュアーはCAVVを検証することで、認証結果が正当なACSから発行されたものであり、途中で改ざんされていないことを暗号的に確認できる。つまり、transStatusは「認証プロセスの状態通知」、ECIは「決済ネットワークへの認証結果の伝達とライアビリティ判定」、CAVVは「認証結果の暗号学的な真正性証明」という異なるレイヤーの役割を担っている。
+([出典: Approvely - How to Interpret 3DS-Verified Transactions](https://docs.approvely.com/docs/how-to-interpret-3ds-verified-transactions))
+([出典: Chargebacks911 - ECI Indicator](https://chargebacks911.com/eci-indicator/))
+([出典: PCI Proxy - Understanding 3DS Data Fields](https://www.pci-proxy.com/blog-posts/understanding-the-essential-3ds-data-fields-for-authorization-success))
+
+### Q4: EMVトークナイゼーションと暗号化（Encryption）は何が違うのか？
+
+**A:** トークナイゼーションと暗号化は、いずれもカード情報を保護する技術だが、根本的なアプローチが異なる。**暗号化**は、元のデータ（例: カード番号）を数学的アルゴリズムと鍵を使って「読めない形」に変換する技術である。暗号化されたデータは、正しい鍵があれば元のデータに復号（デコード）できる。つまり、暗号化は「可逆的」な変換であり、暗号化されたデータ自体が依然として「機密データ」として扱われる。PCI DSSの観点では、暗号化されたカード番号を保持するシステムもPCI DSSのスコープ内に含まれる。**トークナイゼーション**は、元のカード番号を、数学的に無関係なランダムな代替値（トークン）に「置き換える」技術である。トークンから元のカード番号を逆算することは原理的に不可能であり、元のカード番号とトークンの対応関係はToken Service Provider（TSP）が管理するToken Vaultにのみ保存される。PCI DSSの観点では、トークンのみを扱うシステムはPCI DSSのスコープ外となり、準拠負担が大幅に軽減される。実際の決済エコシステムでは、両者は補完的に使用される。EMVチップは取引ごとに動的な暗号文を生成し（暗号化の応用）、Apple PayやGoogle Payはカード番号をトークンに置き換えてデバイスに保存する（トークナイゼーション）。Smart Card Allianceは、EMV・暗号化・トークナイゼーションを「決済不正防止の三位一体（Holy Trinity）」と呼んでいる。
+([出典: ATM Marketplace - EMV, Encryption and Tokenization](https://www.atmmarketplace.com/articles/emv-encryption-and-tokenization-the-anti-fraud-champions/))
+([出典: Bluefin - Tokenization vs Encryption](https://www.bluefin.com/bluefin-news/tokenization-vs-encryption-choosing-a-payment-and-data-security-solution/))
+([出典: PCIBooking - Tokenization vs Encryption](https://pcibooking.net/tokenization-vs-encryption-enterprise-guide/))
+
+### Q5: EMVカーネルのC-2〜C-7とC-8は何が違うのか？なぜ統一カーネルが必要だったのか？
+
+**A:** C-2〜C-7は、各決済ブランドが独自に策定したコンタクトレス（非接触）カーネル仕様である。C-2はMastercard PayPass、C-3はVisa payWave、C-4はAmerican Express ExpressPay、C-5はJCB J/Speedy、C-6はDiscover D-PAS、C-7はUnionPay QuickPassにそれぞれ対応する。各カーネルはトランザクションフロー、データ要素、リスク管理パラメータ、CVM（本人確認方法）の処理などが微妙に異なっており、端末ベンダーは6種類のカーネルを個別に実装・テスト・認定・保守する必要があった。これは開発コストの増大、認定期間の長期化、バグ修正の複雑化を招いていた。**C-8**は2022年10月にEMVCoが公開した初の統一コンタクトレスカーネル仕様であり、全決済ブランドが共通で使用できる単一のカーネルを定義している。C-8の主な利点は、（1）端末ベンダーが1つのカーネルだけを実装すればよい、（2）認定プロセスが簡素化される、（3）新機能の追加が全ブランドに一括で適用される、（4）EMVコンタクトチップ仕様と同じロイヤリティフリー条件でライセンス可能、という点にある。ただし、C-8は既存のC-2〜C-7を即座に置き換えるものではなく、当面は共存する。各ブランドがC-8への移行タイムラインを個別に設定しており、完全移行には数年を要する見込みである。接触型（チップ挿入）のEMV仕様は当初から統一されていたため、コンタクトレスでもようやく同じ統一が実現されつつある。
+([出典: EMVCo - FAQ: EMV Contactless Kernel](https://www.emvco.com/resources/faq-emv-contactless-kernel-general-questions/))
+([出典: Payhuddle - EMVCo C-8 Kernel Specification](https://www.payhuddle.com/post/emvco-c-8-kernel-specification))
+([出典: Merchant Advisory Group - C-8 Contactless Kernel](https://www.merchantadvisorygroup.org/news/mag-insights/article/2023/12/06/when-less-is-more-the-emvco-c-8-contactless-kernel))
+
+### Q6: EMVチップカードでも不正利用は起きるのか？「チップがあれば安全」は本当か？
+
+**A:** EMVチップは磁気ストライプと比較して大幅にセキュリティを向上させたが、「完全に安全」ではない。EMVが防止できるのは主に「偽造カード（カウンターフェイト）」による不正であり、米国ではEMV導入後に偽造カード不正が76%減少した。しかし、EMVが防止できない不正も存在する。第一に、**カード番号盗用（CNP不正）**はEMVチップでは防止できない。オンラインショッピングではチップを読み取らないため、フィッシングやデータ漏洩で入手したカード番号・有効期限・CVV2があれば不正利用が可能である。日本では2024年の不正利用被害555億円のうち92.5%がこのCNP不正である。第二に、本レポート第10章で詳述した**プロトコル設計上の脆弱性**（PIN検証バイパス、Pre-play攻撃、ブランド偽装攻撃等）が研究者によって発見されている。第三に、**紛失・盗難カード**の不正利用は、PIN不要の少額コンタクトレス決済では依然として可能である。第四に、**サプライチェーン攻撃**（端末の物理的改ざん）はEMVでも防止が困難である。EMVは「対面取引における偽造カード防止」という特定の脅威に対して極めて有効だが、決済セキュリティ全体を単独でカバーするものではない。3Dセキュア（CNP不正対策）、トークナイゼーション（データ漏洩対策）、AI不正検知（異常パターン検出）など、多層防御が不可欠である。
+([出典: ATM Marketplace - EMV Testing Guide](https://www.atmmarketplace.com/blogs/a-current-guide-to-emv-testing-and-certification/))
+([出典: Stax Payments - EMV Technology Impact](https://staxpayments.com/blog/emv-technology-impact-on-transactions/))
+
+### Q7: EMV仕様書のBook 1〜4は全部読む必要があるのか？実装者にとって最も重要なのはどれか？
+
+**A:** EMV仕様書は4冊合計で数千ページに及ぶ膨大な文書であり、すべてを通読する必要がある実装者は限られる。役割に応じて重点的に読むべきBookが異なる。**端末ソフトウェア開発者**にとって最も重要なのはBook 3（Application Specification）であり、トランザクションフローの全12ステップ、データ要素の定義、暗号文の生成・検証ロジックが詳細に記述されている。次にBook 1（ICC to Terminal Interface）のAPDUコマンド仕様とアプリケーション選択プロセスが重要となる。**セキュリティエンジニア**にとってはBook 2（Security and Key Management）が中核であり、SDA/DDA/CDAの暗号処理、PKI（公開鍵基盤）、PIN暗号化の仕様が記述されている。**UX/UIデザイナーや加盟店向けの実装者**にとってはBook 4（Cardholder, Attendant, and Acquirer Interface Requirements）が関連し、カード保有者への表示要件やエラー処理が定義されている。なお、コンタクトレス決済の実装者は、接触型のBook 1〜4に加えて、コンタクトレス仕様書（Book A〜D）も参照する必要がある。実際の開発では、EMVCo公式仕様書に加えて、各決済ブランド（Visa VSDC、Mastercard M/Chip等）の固有仕様書も必須となる。
+([出典: Wikipedia - EMV](https://en.wikipedia.org/wiki/EMV))
+([出典: Scribd - EMV v4.4 Book 3](https://www.scribd.com/document/648236969/EMV-v4-4-Book-3-Application-Specification-1))
+
+### Q8: 3Dセキュア2.0の「フリクションレス認証」で認証なしに承認されるのは安全なのか？
+
+**A:** フリクションレス認証は「認証を省略している」のではなく、「目に見えない形で認証を行っている」のが正確な理解である。3Dセキュア2.0では、取引ごとに100以上のデータポイント（デバイス情報、IPアドレス、ブラウザ言語、タイムゾーン、過去の取引履歴、配送先住所、購買パターン等）がイシュアーのACS（Access Control Server）に送信され、リスクベース認証（RBA）エンジンがリアルタイムでリスクスコアを算出する。低リスクと判定された取引（全体の約85〜95%）はフリクションレスフローで処理され、カード保有者に追加の認証操作を求めない。高リスクと判定された取引のみ、チャレンジフロー（OTP入力、生体認証等）に進む。つまり、フリクションレス認証はAIと大量のコンテキストデータに基づく「見えない認証」であり、従来の静的パスワード入力よりもむしろ多くの情報を分析している。欧州のPSD2/SCA規制でもこのリスクベースアプローチは認められており、取引リスク分析（TRA）による免除として制度化されている。ただし、フリクションレス認証が成功した場合でもライアビリティシフトは適用されるため、イシュアーには適切なリスク判定を行う強いインセンティブがある。
+([出典: 3dsecure2.com - Frictionless Flow](https://3dsecure2.com/frictionless-flow/))
+([出典: Chargebackgurus - Understanding 3D Secure 2.0](https://www.chargebackgurus.com/blog/understanding-frictionless-3d-secure-2.0-technology))
+
+### Q9: EMVCoの6社メンバー（Visa, Mastercard, JCB, Amex, UnionPay, Discover）は競合関係にあるのに、なぜ共同で規格を策定できるのか？
+
+**A:** EMVCoの6社は決済市場では激しく競合しているが、技術標準の策定においては「競争前領域（Pre-competitive Space）」として協力している。これは通信業界の3GPP（携帯電話規格）やIT業界のW3C（Web標準）と同様のモデルである。共通の技術標準を策定することで、（1）加盟店が各ブランド別に異なる端末を用意する必要がなくなり決済インフラのコストが下がる、（2）カード保有者がどのブランドのカードでも同じ端末で利用できる相互運用性が確保される、（3）セキュリティ基準が統一されることで業界全体の信頼性が向上する、という全員にとってのメリットがある。EMVCoの意思決定は6社の均等な持分に基づくコンセンサス方式で行われ、Board of Managers（各社2名、計12名）が最高意思決定機関として機能する。ただし、EMVCo仕様はあくまで「共通基盤」であり、各ブランドはその上に独自の付加価値（Visa VSDC、Mastercard M/Chip、JCB J/Smart等）を構築して差別化を図る。コンタクトレスカーネルが長年ブランド別（C-2〜C-7）だったのは、各社が差別化を優先した結果であり、C-8統一カーネルの策定は「共通化のメリットが差別化のメリットを上回った」ことを示している。
+([出典: EMVCo - Organisation Structure](https://www.emvco.com/about/organisation-structure/))
+([出典: Digital Transactions - Getting Heard by EMVCo](https://www.digitaltransactions.net/magazine_articles/getting-heard-by-emvco/))
+
+### Q10: EMVの「ライアビリティシフト」とは何か？なぜこれがEMV普及の原動力になったのか？
+
+**A:** ライアビリティシフト（Liability Shift）とは、偽造カードによる不正取引が発生した場合の金銭的責任（ライアビリティ）を、EMV非対応の当事者に移転する仕組みである。具体的には、カード発行者（イシュアー）がEMVチップカードを発行しているにもかかわらず、加盟店がEMV対応端末を導入していないために磁気ストライプで処理された取引で不正が発生した場合、その損失は加盟店（またはアクワイアラー）が負担する。逆に、加盟店がEMV対応端末を導入しているのにイシュアーがチップカードを発行していない場合は、イシュアーが損失を負担する。ライアビリティシフト以前は、偽造カード不正の損失は主にイシュアーが負担していた。ライアビリティシフトの導入により、加盟店にはEMV対応端末を導入する強い経済的インセンティブが生まれ、イシュアーにはチップカードを発行するインセンティブが生まれた。米国では2015年10月1日にライアビリティシフトが発効し、これを契機にEMV対応が急速に進んだ。日本ではMastercardが2006年（国際取引）、Visaが2010年（POS）にライアビリティシフトを導入している。3Dセキュアにも同様のライアビリティシフトがあり、3DS認証が成功した取引でCNP不正が発生した場合、責任が加盟店からイシュアーに移転する。
+([出典: Wikipedia - EMV](https://en.wikipedia.org/wiki/EMV))
+([出典: InyoGlobal - 3D Secure 2 Guide](https://inyoglobal.com/news/3d-secure-2-guide))
+
+### Q11: EMV 3-D Secureの各ブランドのサービス名（Visa Secure、Mastercard Identity Check、J/Secure等）は技術的に異なるのか？
+
+**A:** 技術的にはほぼ同一である。Visa Secure（旧Verified by Visa）、Mastercard Identity Check（旧SecureCode）、JCB J/Secure、American Express SafeKey、Discover ProtectBuyは、いずれもEMVCoが策定した同一のEMV 3-D Secure仕様に準拠している。プロトコルのメッセージフォーマット、認証フロー（フリクションレス/チャレンジ）、データ要素はすべて共通であり、3DS ServerやACSが複数ブランドをサポートしている場合、同一のインフラで全ブランドの認証を処理できる。各ブランドのサービス名の違いは、主にマーケティング上のブランディングであり、技術的な差異ではない。ただし、細部においてブランド固有の要件が存在する場合がある。例えば、ECIの値はVisaとMastercardで異なり（Visa: 05/06/07、Mastercard: 02/01/00）、CAVVの生成アルゴリズムにもブランド固有の要素が含まれる。また、リスクベース認証のパラメータや免除ルール（低額取引の閾値等）もブランドごとに微妙に異なる場合がある。加盟店やPSP（決済代行業者）の実装においては、EMVCo共通仕様に準拠すれば基本的に全ブランドに対応できるが、認定テストは各ブランドごとに個別に実施する必要がある。
+([出典: JCB Global - J/Secure FAQ](https://www.global.jcb/en/products/security/jsecure/faq/))
+([出典: GPayments - What is 3D Secure](https://www.gpayments.com/blog/article/what-is-3d-secure-a-complete-2026-guide-for-enterprise-payment-teams/))
+
+### Q12: EMVカードの「フォールバック取引」とは何か？なぜ問題視されるのか？
+
+**A:** フォールバック取引とは、EMVチップの読み取りに失敗した場合に、磁気ストライプで代替処理を行う取引のことである。例えば、チップの接触不良、端末のチップリーダー故障、カードのチップ破損などの場合に発生する。フォールバック取引が問題視される理由は、磁気ストライプはEMVチップと比較してセキュリティが大幅に低く、スキミングによる偽造が容易であるためである。犯罪者は意図的にチップの読み取りを妨害し（チップ部分にテープを貼る等）、フォールバックを誘発して磁気ストライプで不正取引を行う手口が知られている。このため、EMVライアビリティシフト以降、フォールバック取引は高リスクとみなされ、加盟店側に不正被害の責任が移転する。Mastercardのチャージバック理由コード4870「Chip Liability Shift」は、チップで処理すべき取引をフォールバックで処理した場合に適用される。多くの端末では、フォールバック取引の発生時に追加の確認手順（店員への通知、取引金額の制限等）が設定されている。Mastercardが2033年までに磁気ストライプを完全廃止する計画は、フォールバック取引という「セキュリティの抜け穴」を根本的に塞ぐことも目的の一つである。
+([出典: CardFellow - EMV Fallback Fees](https://www.cardfellow.com/blog/emv-fallback-fees-definitions/))
+([出典: Chargeblast - EMV Liability](https://www.chargeblast.com/blog/emv-liability-counterfeit-fraud-explained-clearly/))
+
+---
+
 ## 参考文献・出典一覧
 
 1. [Wikipedia - EMV](https://en.wikipedia.org/wiki/EMV)
@@ -691,6 +771,20 @@ JCBは2009年2月にEMVCoに加入し、6社の均等メンバーの一つとし
 26. [ACM - EMV](https://cacm.acm.org/opinion/emv/)
 27. [Finon.tech - 3DS Overview](https://finon.tech/blog/3d-secure-overview-acs-3ds-server-sdk)
 28. [Photonpay - EMV Overview](https://www.photonpay.com/hk/blog/article/emv-europay-mastercard-and-visa?lang=en)
+29. [IDTech - Cryptogram and EMV Transaction Flow](https://atlassian.idtechproducts.com/confluence/x/pZvRAg)
+30. [Medium - EMV Cryptogram ARQC Explained](https://medium.com/@DEEPTHIMALLIDI/emv-cryptogram-arqc-explained-1fe2fed4440b)
+31. [ACI Worldwide - EMV Online vs Offline](https://www.aciworldwide.com/blog/still-confused-about-emv-and-online-versus-offline-read-this)
+32. [Approvely - How to Interpret 3DS-Verified Transactions](https://docs.approvely.com/docs/how-to-interpret-3ds-verified-transactions)
+33. [PCI Proxy - Understanding 3DS Data Fields](https://www.pci-proxy.com/blog-posts/understanding-the-essential-3ds-data-fields-for-authorization-success)
+34. [ATM Marketplace - EMV, Encryption and Tokenization](https://www.atmmarketplace.com/articles/emv-encryption-and-tokenization-the-anti-fraud-champions/)
+35. [Bluefin - Tokenization vs Encryption](https://www.bluefin.com/bluefin-news/tokenization-vs-encryption-choosing-a-payment-and-data-security-solution/)
+36. [PCIBooking - Tokenization vs Encryption](https://pcibooking.net/tokenization-vs-encryption-enterprise-guide/)
+37. [EMVCo - FAQ: EMV Contactless Kernel](https://www.emvco.com/resources/faq-emv-contactless-kernel-general-questions/)
+38. [Merchant Advisory Group - C-8 Contactless Kernel](https://www.merchantadvisorygroup.org/news/mag-insights/article/2023/12/06/when-less-is-more-the-emvco-c-8-contactless-kernel)
+39. [3dsecure2.com - Frictionless Flow](https://3dsecure2.com/frictionless-flow/)
+40. [Chargebackgurus - Understanding 3D Secure 2.0](https://www.chargebackgurus.com/blog/understanding-frictionless-3d-secure-2.0-technology)
+41. [CardFellow - EMV Fallback Fees](https://www.cardfellow.com/blog/emv-fallback-fees-definitions/)
+42. [Chargeblast - EMV Liability](https://www.chargeblast.com/blog/emv-liability-counterfeit-fraud-explained-clearly/)
 
 ---
 

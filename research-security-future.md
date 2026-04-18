@@ -622,6 +622,18 @@ JCBは、IDEMIA、Soft Spaceと共同で「JCBDC」プロジェクトを推進�
 ([出典: PCI SSC](https://www.pcisecuritystandards.org/))
 ([出典: EMVCo - EMV Payment Tokenisation](https://www.emvco.com/emv-technologies/payment-tokenisation/))
 
+### Q15: 3Dセキュアの「免除（Exemption）」とは何か？すべての取引で認証が必要なのか？
+
+**A:** EMV 3-D Secure 2.0では、すべての取引で追加認証（チャレンジ）が必要なわけではない。特定の条件を満たす取引は「免除（Exemption）」として、チャレンジなしで処理できる。欧州のPSD2/SCA規制では以下の免除カテゴリが明確に定義されている。（1）**低額取引免除（Low Value Exemption）**: 30ユーロ以下の取引（ただし累計150ユーロまたは連続5回まで）。（2）**取引リスク分析免除（TRA: Transaction Risk Analysis）**: アクワイアラーの不正率が一定基準以下の場合、金額に応じた閾値（100〜500ユーロ）まで免除可能。（3）**信頼された受取人（Trusted Beneficiary）**: カード保有者が特定の加盟店を「信頼リスト」に登録した場合。（4）**定期的な支払い（Recurring Transaction）**: 同一金額・同一加盟店への定期課金（初回は認証必要）。（5）**法人取引（Corporate Transaction）**: 法人カードによるB2B取引。日本では欧州のような法的な免除制度は明文化されていないが、3Dセキュア2.0のリスクベース認証により、低リスク取引はフリクションレスフロー（実質的な免除）で処理される。日本のセキュリティガイドライン6.0では、3Dセキュアの導入を原則義務化しつつも、リスクベース認証による柔軟な運用を認めている。
+([出典: GPayments - PSD2 Strong Customer Authentication Guide](https://www.gpayments.com/blog/article/3d-secure-and-psd2-strong-customer-authentication-a-guide-for-european-and-uk-psps/))
+([出典: PCI Proxy - Navigating Japan's EMV 3DS Mandate](https://www.pci-proxy.com/blog-posts/navigating-japans-emv-3dsecure-mandate-what-merchants-need-to-know))
+
+### Q16: 日本の3Dセキュア義務化と欧州のPSD2/SCA義務化は何が違うのか？
+
+**A:** 日本と欧州の3Dセキュア義務化は、目的は同じ（オンライン不正利用の削減）だが、法的枠組みと実施方法が大きく異なる。欧州のPSD2/SCA（Strong Customer Authentication）は、EU法（Payment Services Directive 2）に基づく法的義務であり、「知識」「所持」「生体」の3要素のうち2つ以上を使用した認証を義務付けている。違反した場合は規制当局による罰則の対象となる。免除カテゴリも法律で明確に定義されている。一方、日本の3Dセキュア義務化は、割賦販売法に基づく「セキュリティ対策義務」の実務指針であるクレジットカード・セキュリティガイドラインに基づいている。直接的な罰金規定はないが、日本クレジット協会（JCA）が実施状況を監督し、未対応の加盟店に対してはアクワイアラーが取引停止や契約解除を行う可能性がある。また、欧州ではSCA要件として3Dセキュア以外の認証手段も認められるが、日本ではEMV 3-D Secureが事実上の唯一の標準として位置づけられている。効果の面では、欧州ではPSD2/SCA導入後に不正利用が40〜60%減少した実績があり、日本でも同様の効果が期待されている。
+([出典: Forter - New Guidance from JCA on EMV 3DS Mandate](https://www.forter.com/blog/new-guidance-from-japan-credit-associate-jca-on-emv-3ds-mandate/))
+([出典: HiTRUST - Japan Mandates EMV 3-D Secure](https://www.hitrust.com/blog_Japan%20Mandates%20EMV%203-D%20Secure.html))
+
 ---
 
 > **免責事項**: 本レポートは公開情報に基づく調査結果であり、法的助言を構成するものではありません。最新の規制動向については、経済産業省、金融庁、日本クレジット協会等の公式情報をご確認ください。
